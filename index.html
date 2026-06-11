@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script>try { var d=JSON.parse(localStorage.getItem('chess-app-settings-v2')); if (d&&d.darkEnabled) document.documentElement.classList.add('dark'); } catch(e){}
+    </script>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- MODE SELECTION SCREEN (Step Wizard) -->
+<div id="mode-screen" class="page-container">
+    <div class="landing-menu">
+
+        <!-- Step 0: Landing -->
+        <div class="wizard-step step-visible" data-step="0">
+            <h1>Chess</h1>
+            <div class="menu-options">
+                <button class="menu-link" id="pvp-btn">Play</button>
+                <button class="menu-link" id="pvb-btn">Play with&nbsp;Bot</button>
+                <button class="menu-link" id="settings-btn">Settings</button>
+            </div>
+        </div>
+
+        <!-- Step 1: Difficulty -->
+        <div class="wizard-step" data-step="1">
+            <button class="wizard-back" id="back-from-diff" aria-label="Back to menu">&larr; Back</button>
+            <h3 class="wizard-title">Choose Difficulty</h3>
+            <div class="diff-options">
+                <button class="menu-link diff-btn" data-diff="easy">Easy</button>
+                <button class="menu-link diff-btn" data-diff="medium">Medium</button>
+                <button class="menu-link diff-btn" data-diff="hard">Hard</button>
+                <button class="menu-link diff-btn" data-diff="custom">Custom&nbsp;ELO</button>
+            </div>
+            <div id="elo-row" class="hidden elo-row">
+                <label>ELO: <span id="elo-display">1200</span></label>
+                <input type="range" id="elo-slider" min="0" max="3000" value="1200" step="50">
+            </div>
+        </div>
+
+        <!-- Step 2: Color Selection -->
+        <div class="wizard-step" data-step="2">
+            <button class="wizard-back" id="back-from-color" aria-label="Back to difficulty">&larr; Back</button>
+            <h3 class="wizard-title">Choose Your Side</h3>
+            <div class="color-options">
+                <button class="menu-link color-btn" data-color="w">Play as White</button>
+                <button class="menu-link color-btn" data-color="b">Play as Black</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" class="hidden">
+    <div class="modal-overlay" id="settings-overlay"></div>
+    <div class="settings-card page-container">
+        <div class="settings-header">
+            <h2>Settings</h2>
+        </div>
+        <div class="settings-list">
+            <div class="setting-item">
+                <span>Sound</span>
+                <input type="checkbox" id="stg-sound" checked class="minimal-toggle">
+            </div>
+            <div class="setting-item hidden">
+                <span>Sound Style</span>
+                <select id="stg-sound-type"><option value="tone">Tone</option><option value="off">Off</option></select>
+            </div>
+            <div class="setting-item hidden">
+                <span>Board Theme</span>
+                <select id="stg-board-theme"><option value="classic">Classic</option></select>
+            </div>
+            <div class="setting-item hidden">
+                <span>Piece Style</span>
+                <select id="stg-piece-theme"><option value="unicode">Standard</option></select>
+            </div>
+            <div class="setting-item">
+                <span>Dark Mode</span>
+                <input type="checkbox" id="stg-dark" class="minimal-toggle">
+            </div>
+            <div class="setting-item">
+                <span>Clock</span>
+                <input type="checkbox" id="stg-clock" class="minimal-toggle">
+            </div>
+            <div class="setting-item" id="stg-clock-time-row" style="display:none">
+                <span>Minutes</span>
+                <input type="number" id="stg-clock-mins" min="1" max="60" value="10" class="minimal-input">
+            </div>
+        </div>
+        <div class="settings-actions">
+            <button class="menu-link" id="settings-save-btn">Save</button>
+            <button class="menu-link" id="settings-close">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="hidden page-container">
+    <div class="game-layout">
+
+        <!-- LEFT: Move History -->
+        <div class="left-panel" id="left-panel">
+            <h3>Moves</h3>
+            <div id="move-list"></div>
+            <div class="captured-section" id="captured-section">
+                <div class="captured-white"><span>Captured: </span><span id="white-captured"></span></div>
+                <div class="captured-black"><span>Captured: </span><span id="black-captured"></span></div>
+            </div>
+        </div>
+
+        <!-- CENTER: Board + Clocks -->
+        <div class="board-column">
+            <div class="board-top-bar">
+                <div class="turn-indicator" id="status-bar">White's turn</div>
+                <div id="white-clock" class="clock-hidden">10:00</div>
+            </div>
+            <div id="chess-board"></div>
+            <div class="board-bottom-bar">
+                <div id="black-clock" class="clock-hidden">10:00</div>
+            </div>
+            <div id="robot-zone" class="hidden-logic">
+                <img id="robot-img" src="image.png">
+                <div id="robot-speech-bubble"><span id="robot-speech-text"></span></div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Control Panel -->
+        <div class="right-panel">
+            <h3>Controls</h3>
+            <div class="controls-section">
+                <button class="btn-action" id="undo-btn">Undo</button>
+                <button class="btn-action" id="reset-btn">Reset</button>
+                <button class="btn-action" id="hint-btn">Hint</button>
+                <div class="home-dropdown" id="home-dropdown">
+                    <button class="home-trigger" id="home-trigger-btn">HOME +</button>
+                    <div class="home-menu" id="home-menu">
+                        <button class="home-menu-item" id="resign-btn">Resign</button>
+                        <button class="home-menu-item" id="draw-btn">Draw</button>
+                        <button class="home-menu-item" id="menu-btn">Menu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN/MINIMAL REQUIRED ELEMENTS -->
+    <div class="hidden-logic">
+        <div id="white-material-adv"></div><div id="black-material-adv"></div>
+        <div id="white-dot"></div><div id="black-dot"></div>
+        <div id="white-name"></div><div id="black-name"></div>
+        <div id="teach-panel"><span id="teach-hint-text"></span></div>
+        <div id="last-move-label"></div><div id="last-move-badge-container"></div>
+    </div>
+</div>
+
+<!-- PROMOTION DIALOG -->
+<div id="promotion-dialog" class="hidden">
+    <div class="dialog-box">
+        <h3>Promote</h3>
+        <div id="promo-options"></div>
+    </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="game-over" class="hidden">
+    <div class="dialog-box">
+        <div id="game-over-emoji" class="hidden-logic"></div>
+        <h2 id="game-over-title"></h2>
+        <p id="game-over-message"></p>
+        <div class="dialog-actions">
+            <button class="menu-link" id="play-again-btn">Play Again</button>
+            <button class="menu-link" id="goto-menu-btn">Menu</button>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRM DIALOG -->
+<div id="confirm-dialog" class="hidden">
+    <div class="dialog-box">
+        <p id="confirm-message"></p>
+        <div class="dialog-actions">
+            <button class="menu-link" id="confirm-yes">Yes</button>
+            <button class="menu-link" id="confirm-no">No</button>
+        </div>
+    </div>
+</div>
+
+<script src="engine/board.js"></script>
+<script src="engine/moves.js"></script>
+<script src="engine/ai.js"></script>
+<script src="engine/evaluator.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
